@@ -89,7 +89,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 .back img{z-index:1}
 .top{position:absolute;inset:0;touch-action:none;will-change:transform}
 .lift{position:absolute;inset:0}
-.lift.hover{animation:bob 4.8s ease-in-out infinite}
+.lift.hover{animation:rise .7s ease-out forwards,bob 4.8s ease-in-out .7s infinite}
+/* rise smoothly from where the card sits, then bob from exactly where the rise ends */
+@keyframes rise{from{transform:none}to{transform:translateY(-10px) rotate(-.7deg)}}
 @keyframes bob{0%,100%{transform:translateY(-10px) rotate(-.7deg)}50%{transform:translateY(-14px) rotate(.7deg)}}
 .zoom.hover-calm .lift.hover{animation-duration:9s}
 .flip{position:absolute;inset:0;will-change:transform}
@@ -408,7 +410,7 @@ function renderChoose(){
   <p class="note">Card data and images from Scryfall. Pack contents follow approximate published collation, so odds are a simulation, not exact.</p></div>`;
 }
 function renderAbout(){
-  $app.innerHTML=bar('About','',{backBtn:true})+`<div class="scroll about"><h2 style="margin:6px 0 4px">ManaRip</h2><p class="lbl">Web version 1.9</p>
+  $app.innerHTML=bar('About','',{backBtn:true})+`<div class="scroll about"><h2 style="margin:6px 0 4px">ManaRip</h2><p class="lbl">Web version 2.0</p>
   <p>A free, just-for-fun booster pack opening simulator. Pick a set and a pack type, rip it open and see what you pull.</p>
   <p class="lbl" style="margin-top:8px">Tip: in Safari, tap Share → Add to Home Screen to use it like an app.</p>
   <h3>Not affiliated with Wizards of the Coast</h3><p>ManaRip is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC. Magic: The Gathering is a trademark of Wizards of the Coast LLC.</p>
