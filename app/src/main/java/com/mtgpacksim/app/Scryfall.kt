@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit
 
 /** Minimal Scryfall API client. Scryfall asks for a User-Agent, an Accept header and ~10 requests/sec max. */
 object Scryfall {
-    const val USER_AGENT = "MTGPackSim/1.0 (Android hobby app)"
+    const val USER_AGENT = "ManaRip/1.0 (Android hobby app)"
     private const val BASE = "https://api.scryfall.com"
     private val SKIP_LAYOUTS = setOf("token", "double_faced_token", "emblem", "art_series", "planar", "scheme", "vanguard")
 

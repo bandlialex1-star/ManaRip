@@ -9,15 +9,15 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.mtgpacksim.app"
+        applicationId = "com.manarip.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 6
-        versionName = "1.5"
+        versionCode = 1
+        versionName = "1.0"
         buildConfigField("boolean", "OFFICIAL_CARD_BACK", "true")
     }
 
-    // Fixed keystore so new builds install over old ones without uninstalling.
+    // Fixed keystore so new ManaRip builds update the installed app without uninstalling.
     signingConfigs {
         getByName("debug") {
             storeFile = file("debug.keystore")
@@ -33,7 +33,7 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Same fixed key as before, so it installs over the existing app.
+            // Fixed key so future ManaRip builds install over each other.
             signingConfig = signingConfigs.getByName("debug")
         }
     }
