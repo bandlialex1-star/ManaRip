@@ -179,7 +179,11 @@ class PackViewModel : ViewModel() {
                     it.parentSetCode == set.code && it.setType in BOOSTER_SET_TYPES && !it.digital
                 }
                 val cards = Scryfall.cardsFor(set, bonusSets, { n -> reportProgress(set.code, n) }, mainSets)
-                CardPool(set, cards)
+                val pool = CardPool(set, cards)
+                if (set.code == PackType.MYSTERY_COMMANDER_CODE) {
+                    pool.mbc = MysteryBooster.load(cards) { n -> reportProgress(set.code, cards.size + n) }
+                }
+                pool
             }
         }
     }

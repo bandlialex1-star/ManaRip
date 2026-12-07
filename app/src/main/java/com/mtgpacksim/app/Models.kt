@@ -36,6 +36,8 @@ data class Card(
     val scryfallUri: String?,
     val artist: String? = null,
     val isBonusSheet: Boolean = false,
+    val frame: String = "",
+    val securityStamp: String? = null,
 ) {
     val isBasicLand: Boolean
         get() = typeLine.startsWith("Basic Land") || typeLine.startsWith("Basic Snow Land")
@@ -104,6 +106,10 @@ enum class PackType(val title: String, val cards: Int, val blurb: String) {
     SET(
         "Set Booster", 12,
         "Built for opening: commons and uncommons, two wildcards, a guaranteed foil, a rare and a List slot.",
+    ),
+    MYSTERY(
+        "Mystery Booster", 20,
+        "3 commons/uncommons of each color, a reprint wildcard, a reprinted commander, a new-to-Magic commander, a Future Sight frame card and a playtest card.",
     );
 
     /** Whether Wizards actually printed this kind of pack for the set (by release date). */
@@ -112,5 +118,15 @@ enum class PackType(val title: String, val cards: Int, val blurb: String) {
         DRAFT -> set.releasedAt < "2024-02-09"
         SET -> set.releasedAt >= "2020-09-25" && set.releasedAt < "2024-02-09"
         COLLECTOR -> set.releasedAt >= "2019-10-04"
+        MYSTERY -> set.code == MYSTERY_COMMANDER_CODE
+    }
+
+    companion object {
+        const val MYSTERY_COMMANDER_CODE = "mbc"
+
+        /** Pack types offered for a set: Mystery Booster Commander has its own 20-card pack only. */
+        fun offeredFor(set: MtgSet): List<PackType> =
+            if (set.code == MYSTERY_COMMANDER_CODE) listOf(MYSTERY)
+            else entries.filter { it != MYSTERY }.sortedByDescending { it.isReal(set) }
     }
 }

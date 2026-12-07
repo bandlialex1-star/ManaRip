@@ -4,7 +4,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -68,6 +70,91 @@ object Scryfall {
             json
         }
     }
+
+    private const val LIST_CACHE_TTL_MS = 7L * 24 * 60 * 60 * 1000
+
+    private suspend fun postJson(url: String, body: String): JSONObject = withContext(Dispatchers.IO) {
+        val cached = cacheFile(url + body)
+        if (cached != null && cached.exists() && System.currentTimeMillis() - cached.lastModified() < LIST_CACHE_TTL_MS) {
+            try {
+                return@withContext JSONObject(cached.readText())
+            } catch (e: Exception) {
+                cached.delete()
+            }
+        }
+        val req = Request.Builder()
+            .url(url)
+            .header("User-Agent", USER_AGENT)
+            .header("Accept", "application/json")
+            .post(body.toRequestBody("application/json".toMediaType()))
+            .build()
+        client.newCall(req).execute().use { resp ->
+            val text = resp.body?.string().orEmpty()
+            if (resp.code == 429) throw IOException("Scryfall is busy right now. Try again in a minute.")
+            if (!resp.isSuccessful) throw IOException("Scryfall returned HTTP ${resp.code}")
+            try {
+                cached?.writeText(text)
+            } catch (e: Exception) {
+            }
+            JSONObject(text)
+        }
+    }
+
+    /**
+     * Look up cards by name (+ optional set code), 75 per request as Scryfall allows.
+     * Returns one entry per input, null where Scryfall has no match.
+     */
+    suspend fun collection(ids: List<Pair<String, String?>>, onProgress: (Int) -> Unit): List<Card?> {
+        val out = ArrayList<Card?>(ids.size)
+        var done = 0
+        for ((n, chunk) in ids.chunked(75).withIndex()) {
+            if (n > 0) delay(SEARCH_DELAY_MS)
+            val arr = JSONArray()
+            for ((name, set) in chunk) {
+                val o = JSONObject().put("name", name)
+                if (set != null) o.put("set", set.lowercase())
+                arr.put(o)
+            }
+            val json = postJson("$BASE/cards/collection", JSONObject().put("identifiers", arr).toString())
+            val missing = HashSet<String>()
+            json.optJSONArray("not_found")?.let { nf ->
+                for (i in 0 until nf.length()) {
+                    val o = nf.getJSONObject(i)
+                    missing += key(o.optString("name"), o.str("set"))
+                }
+            }
+            val dataArr = json.optJSONArray("data") ?: JSONArray()
+            val data = List(dataArr.length()) { dataArr.getJSONObject(it) }
+            val taken = BooleanArray(data.size)
+            fun sameName(o: JSONObject, name: String): Boolean {
+                val n = o.optString("name").lowercase()
+                val want = name.lowercase()
+                return n == want || n.startsWith("$want //") || n.substringBefore(" //") == want.substringBefore(" //")
+            }
+            var d = 0
+            for ((name, set) in chunk) {
+                if (key(name, set?.lowercase()) in missing) {
+                    out += null
+                    continue
+                }
+                // Results come back in request order; verify by name and search if they don't line up.
+                var hit = if (d < data.size && !taken[d] && sameName(data[d], name)) d else -1
+                if (hit < 0) hit = data.indices.firstOrNull { !taken[it] && sameName(data[it], name) } ?: -1
+                if (hit < 0) {
+                    out += null
+                } else {
+                    taken[hit] = true
+                    d = hit + 1
+                    out += parseCard(data[hit], bonus = false)
+                }
+            }
+            done += chunk.size
+            onProgress(done)
+        }
+        return out
+    }
+
+    private fun key(name: String, set: String?) = name.lowercase() + "|" + (set ?: "").lowercase()
 
     suspend fun allSets(): List<MtgSet> {
         val arr = getJson("$BASE/sets").getJSONArray("data")
@@ -166,6 +253,8 @@ object Scryfall {
             scryfallUri = o.str("scryfall_uri"),
             artist = o.str("artist") ?: faces?.optJSONObject(0)?.str("artist"),
             isBonusSheet = bonus,
+            frame = o.optString("frame"),
+            securityStamp = o.str("security_stamp"),
         )
     }
 }

@@ -2,8 +2,23 @@ package com.mtgpacksim.app
 
 import kotlin.random.Random
 
+/** Mystery Booster Commander Edition sheets (see MysteryBooster.kt). */
+class MbcSheets(
+    val colors: List<List<Card>>, // White, Blue, Black, Red, Green commons/uncommons
+    val wild: List<Card>,
+    val commanders: List<Card>,
+    val newCommanders: List<Card>,
+    val futureSightCU: List<Card>,
+    val futureSightRM: List<Card>,
+    val acorn: List<Card>,
+    val playtest: List<Card>,
+)
+
 /** A set's cards sorted into the sheets a booster draws from. */
 class CardPool(val set: MtgSet, all: List<Card>) {
+    /** Extra sheets for Mystery Booster Commander Edition (null for every other set). */
+    var mbc: MbcSheets? = null
+
     private val main = all.filter { !it.isBonusSheet }
     val bonus: List<Card> = all.filter { it.isBonusSheet && !it.isBasicLand }
 
@@ -40,7 +55,7 @@ class CardPool(val set: MtgSet, all: List<Card>) {
     /** Everything a booster could show, used when a rarity's sheet runs out of different cards. */
     val everything: List<Card> = commons + uncommons + rares + mythics + treatedCU + treatedRM + specials
 
-    val isUsable: Boolean get() = commons.isNotEmpty() || uncommons.isNotEmpty() || rares.isNotEmpty()
+    val isUsable: Boolean get() = commons.isNotEmpty() || uncommons.isNotEmpty() || rares.isNotEmpty() || mbc != null
 }
 
 /**
@@ -59,6 +74,10 @@ class PackGenerator(private val pool: CardPool, private val rng: Random = Random
             PackType.DRAFT -> draft()
             PackType.SET -> setBooster()
             PackType.COLLECTOR -> collector()
+            PackType.MYSTERY -> {
+                val m = pool.mbc
+                if (m != null) mystery(m) else play()
+            }
         }
         return out.toList()
     }
@@ -114,6 +133,25 @@ class PackGenerator(private val pool: CardPool, private val rng: Random = Random
         add(or(treatedRarePool(), rarePool()), false, "Alt-Art Rare / Mythic")
         rareSlot(foil = true, treatChance = 0.0, slot = "Foil Rare / Mythic")
         add(or(treatedRarePool(), rarePool()), true, "Foil Hero Slot")
+    }
+
+    /** Mystery Booster Commander Edition: 20 cards, per Wizards' "What's Inside" breakdown. */
+    private fun mystery(m: MbcSheets) {
+        val colorNames = listOf("White", "Blue", "Black", "Red", "Green")
+        m.colors.forEachIndexed { i, sheet -> repeat(3) { add(sheet, false, colorNames[i]) } }
+        add(m.playtest, false, "Playtest Card")
+        add(m.wild, false, "Reprint Wildcard")
+        // Non-foil or foil slot: C/U Future Sight 43.3% / foil 2%, R/M Future Sight 52% / foil 2.4%, acorn <1%.
+        val r = rng.nextDouble() * 100
+        when {
+            r < 43.3 -> add(or(m.futureSightCU, m.futureSightRM), false, "Future Sight Frame")
+            r < 45.3 -> add(or(m.futureSightCU, m.futureSightRM), true, "Future Sight Frame")
+            r < 97.3 -> add(or(m.futureSightRM, m.futureSightCU), false, "Future Sight Frame")
+            r < 99.7 || m.acorn.isEmpty() -> add(or(m.futureSightRM, m.futureSightCU), true, "Future Sight Frame")
+            else -> add(m.acorn, true, "Acorn Stamp")
+        }
+        add(m.commanders, false, "Reprinted Commander")
+        add(m.newCommanders, chance(0.0475), "New-to-Magic Commander")
     }
 
     // ---- helpers ----

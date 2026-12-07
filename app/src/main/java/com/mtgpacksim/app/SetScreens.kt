@@ -160,7 +160,7 @@ private fun SetRow(set: MtgSet, onClick: () -> Unit) {
 
 @Composable
 fun PackChooserScreen(set: MtgSet, onBack: () -> Unit, onChoose: (PackType) -> Unit) {
-    val types = remember(set) { PackType.entries.sortedByDescending { it.isReal(set) } }
+    val types = remember(set) { PackType.offeredFor(set) }
     Scaffold(
         topBar = {
             TopAppBar(

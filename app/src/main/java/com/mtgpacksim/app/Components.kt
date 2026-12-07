@@ -150,6 +150,7 @@ fun PackType.colors(): List<Color> = when (this) {
     PackType.DRAFT -> listOf(Color(0xFF4A0B0B), Color(0xFFB0302A), Color(0xFFE0703A))
     PackType.SET -> listOf(Color(0xFF0B3440), Color(0xFF1C8A8A), Color(0xFF6FD6C4))
     PackType.COLLECTOR -> listOf(Color(0xFF050505), Color(0xFF2E2410), Color(0xFFB08A2E), Color(0xFF111111))
+    PackType.MYSTERY -> listOf(Color(0xFF1B1035), Color(0xFF6A2C91), Color(0xFF2FA6A0), Color(0xFFE8B84A))
 }
 
 @Composable

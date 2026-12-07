@@ -23,7 +23,13 @@ import java.util.Locale
 class PackApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
+        instance = this
         Scryfall.init(cacheDir)
+    }
+
+    companion object {
+        lateinit var instance: PackApp
+            private set
     }
 
     override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
