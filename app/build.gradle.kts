@@ -12,8 +12,8 @@ android {
         applicationId = "com.mtgpacksim.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.4"
+        versionCode = 6
+        versionName = "1.5"
         buildConfigField("boolean", "OFFICIAL_CARD_BACK", "true")
     }
 
@@ -29,9 +29,28 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // Optimized build: R8 code shrinking/optimization + unused resource removal.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Same fixed key as before, so it installs over the existing app.
             signingConfig = signingConfigs.getByName("debug")
         }
+    }
+
+    packaging {
+        resources.excludes += setOf(
+            "/META-INF/{AL2.0,LGPL2.1}",
+            "/META-INF/*.version",
+            "/META-INF/*.kotlin_module",
+            "DebugProbesKt.bin",
+            "kotlin-tooling-metadata.json",
+        )
+    }
+
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
