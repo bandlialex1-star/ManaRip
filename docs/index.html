@@ -56,7 +56,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 .pt .mini{width:52px;height:80px;border-radius:8px;display:grid;place-items:center;flex:none}
 .pt .mini .icon{width:26px;height:26px}
 .pt b{font-size:17px}
-.tag{font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px;margin-left:6px;vertical-align:2px;background:#ffffff14;color:var(--muted)}
+.tag{display:inline-block;font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px;margin:4px 0;background:#ffffff14;color:var(--muted)}
 .tag.real{background:#E8B84A2e;color:var(--gold)}
 .pt .n{color:var(--gold);font-size:12px;font-weight:600}
 .pt p{margin:4px 0 0;font-size:13px;color:var(--muted)}
@@ -406,11 +406,11 @@ function renderSets(){
 function renderChoose(){
   const s=S.cur,types=packTypesFor(s);
   $app.innerHTML=bar('Choose a pack','',{backBtn:true})+`<div class="scroll"><div class="hero">${icon(s,'gold')}<h2>${esc(s.name)}</h2><div class="lbl">${esc(s.code.toUpperCase())} · Released ${esc(s.released)} · ${s.count} cards</div></div>
-  ${types.map(t=>{const P=PACKS[t],r=P.real(s);return`<button class="pt" data-pack="${t}"><div class="mini" style="background:${grad(t)}">${icon(s)}</div><div><b>${P.title}</b><span class="tag ${r?'real':''}">${r?'REAL PRODUCT':'WHAT-IF'}</span><div class="n">${P.cards} cards</div><p>${P.blurb}</p></div></button>`}).join('')}
+  ${types.map(t=>{const P=PACKS[t],r=P.real(s);return`<button class="pt" data-pack="${t}"><div class="mini" style="background:${grad(t)}">${icon(s)}</div><div><b>${P.title}</b><div><span class="tag ${r?'real':''}">${r?'REAL PRODUCT':'WHAT-IF'}</span></div><div class="n">${P.cards} cards</div><p>${P.blurb}</p></div></button>`}).join('')}
   <p class="note">Card data and images from Scryfall. Pack contents follow approximate published collation, so odds are a simulation, not exact.</p></div>`;
 }
 function renderAbout(){
-  $app.innerHTML=bar('About','',{backBtn:true})+`<div class="scroll about"><h2 style="margin:6px 0 4px">ManaRip</h2><p class="lbl">Web version 2.0</p>
+  $app.innerHTML=bar('About','',{backBtn:true})+`<div class="scroll about"><h2 style="margin:6px 0 4px">ManaRip</h2><p class="lbl">Web version 2.1</p>
   <p>A free, just-for-fun booster pack opening simulator. Pick a set and a pack type, rip it open and see what you pull.</p>
   <p class="lbl" style="margin-top:8px">Tip: in Safari, tap Share → Add to Home Screen to use it like an app.</p>
   <h3>Not affiliated with Wizards of the Coast</h3><p>ManaRip is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC. Magic: The Gathering is a trademark of Wizards of the Coast LLC.</p>

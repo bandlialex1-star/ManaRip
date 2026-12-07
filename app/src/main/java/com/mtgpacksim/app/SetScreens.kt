@@ -218,20 +218,18 @@ private fun PackTypeCard(set: MtgSet, type: PackType, real: Boolean, onClick: ()
             ) { SetIcon(set, 26.dp) }
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(type.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.width(8.dp))
-                    Surface(
-                        color = if (real) Gold.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.08f),
-                        shape = RoundedCornerShape(6.dp),
-                    ) {
-                        Text(
-                            if (real) "REAL PRODUCT" else "WHAT-IF",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = if (real) Gold else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                        )
-                    }
+                Text(type.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Surface(
+                    color = if (real) Gold.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.08f),
+                    shape = RoundedCornerShape(6.dp),
+                    modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+                ) {
+                    Text(
+                        if (real) "REAL PRODUCT" else "WHAT-IF",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (real) Gold else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
                 }
                 Text("${type.cards} cards", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.height(4.dp))

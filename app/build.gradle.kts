@@ -12,8 +12,8 @@ android {
         applicationId = "com.manarip.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
     }
 
     // Fixed keystore so new ManaRip builds update the installed app without uninstalling.
