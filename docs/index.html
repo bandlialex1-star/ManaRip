@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0E0F14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ManaRip">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-512.png">
+<title>ManaRip</title>
+<style>
+/*
+VOICE: a game app — dark table, gold foil accents, playful celebrations
+IDEA: a real booster pack torn open on a card table, cards pulled from a loose pile
+PICTURE: the card itself, large, flipping in the middle of the screen
+COLOUR and TYPE: near-black table, gold accent, rarity colours; system UI font
+LAYOUT: phone-first single column, safe-area aware, same screens as the Android app
+*/
+:root{--bg:#0E0F14;--surf:#1A1C24;--surf2:#20232C;--ink:#ECECF1;--muted:#A9ADB8;--gold:#E8B84A;--mythic:#F26B1D;--rare:#D9B24C;--unc:#B8C4CC;--spec:#B57BFF;--com:#9AA0A6;color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.bar{display:flex;align-items:center;gap:8px;padding:10px 14px;min-height:56px}
+.bar h1{font-size:20px;margin:0;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .sub{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar .sub.gold{color:var(--gold)}
+.bar .t{flex:1}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:22px;font-size:22px}
+.ib:active{background:#ffffff14}
+.tb{color:var(--gold);font-weight:600;padding:10px 8px}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.search{margin:4px 16px;display:flex;align-items:center;gap:8px;background:var(--surf);border-radius:14px;padding:0 12px}
+.search input{flex:1;background:none;border:0;color:var(--ink);font-size:16px;padding:12px 0;outline:none}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:8px 16px;scrollbar-width:none;flex:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:7px 14px;border-radius:20px;background:var(--surf);border:1px solid #ffffff26;font-size:14px;white-space:nowrap}
+.chip.on{background:#E8B84A38;border-color:var(--gold);color:var(--gold)}
+.row{display:flex;align-items:center;gap:16px;padding:12px 16px;border-bottom:1px solid #ffffff12;width:100%;text-align:left}
+.row:active{background:#ffffff0a}
+.row .nm{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .meta{font-size:12px;color:var(--muted)}
+.icon{width:32px;height:32px;object-fit:contain;filter:brightness(0) invert(1);flex:none}
+.icon.gold{filter:brightness(0) invert(78%) sepia(55%) saturate(600%) hue-rotate(5deg)}
+.center{flex:1;display:grid;place-items:center;text-align:center;padding:24px;color:var(--muted)}
+.spin{width:36px;height:36px;border:3px solid #ffffff22;border-top-color:var(--gold);border-radius:50%;animation:sp 0.9s linear infinite;margin:0 auto 14px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.btn{background:var(--gold);color:#1B1300;font-weight:700;border-radius:26px;height:50px;padding:0 22px}
+.btn.ghost{background:none;color:var(--ink);border:1px solid #ffffff4d;font-weight:500}
+.hero{text-align:center;padding:8px 16px 16px}
+.hero .icon{width:72px;height:72px}
+.hero h2{margin:8px 0 2px;font-size:24px}
+.pt{display:flex;gap:14px;align-items:center;background:var(--surf2);border-radius:16px;padding:14px;margin:0 16px 12px;width:calc(100% - 32px);text-align:left}
+.pt .mini{width:52px;height:80px;border-radius:8px;display:grid;place-items:center;flex:none}
+.pt .mini .icon{width:26px;height:26px}
+.pt b{font-size:17px}
+.tag{font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px;margin-left:6px;vertical-align:2px;background:#ffffff14;color:var(--muted)}
+.tag.real{background:#E8B84A2e;color:var(--gold)}
+.pt .n{color:var(--gold);font-size:12px;font-weight:600}
+.pt p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.note{font-size:12px;color:var(--muted);padding:4px 16px 24px}
+/* sealed pack */
+.sealed{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px}
+.pack{width:230px;height:383px;border-radius:12px;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;animation:wob 3s ease-in-out infinite;transition:transform .38s ease-in,opacity .38s ease-in;cursor:pointer}
+.pack.go{transform:scale(1.3);opacity:0;animation:none}
+@keyframes wob{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+.pack::before,.pack::after{content:"";position:absolute;left:0;right:0;height:14px;background:repeating-linear-gradient(90deg,#00000040 0 1px,transparent 1px 5px)}
+.pack::before{top:0}.pack::after{bottom:0}
+.pack .sheen{position:absolute;inset:0;background:linear-gradient(115deg,transparent 35%,#ffffff38 50%,transparent 65%);background-size:300% 100%;animation:sh 2.4s ease-in-out infinite}
+@keyframes sh{from{background-position:120% 0}to{background-position:-60% 0}}
+.pack .icon{width:92px;height:92px;opacity:.95}
+.pack h3{margin:18px 0 6px;font-size:21px}
+.pack .ty{letter-spacing:3px;font-size:13px;font-weight:600;opacity:.85}
+.pack .cn{font-size:11px;opacity:.6}
+/* reveal */
+.reveal{flex:1;display:flex;flex-direction:column;align-items:center;padding-top:6px}
+.rh{font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap}
+.prog{width:calc(100% - 32px);height:4px;border-radius:2px;background:#ffffff1a;margin-top:6px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--gold);transition:width .25s}
+.stage{flex:1;width:100%;position:relative;display:grid;place-items:center;margin:14px 0}
+.pile{position:relative;transition:transform .045s linear}
+.pile>.c{position:absolute;inset:0}
+.cardimg{width:100%;height:100%;border-radius:5%/3.6%;overflow:hidden;position:relative;background:#1E1E22}
+.cardimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.cardimg .nm{position:absolute;inset:0;display:grid;place-items:center;padding:8px;font-size:12px;color:#ffffff99;text-align:center}
+.back{background:radial-gradient(#4A3A2A,#1D140C);box-shadow:0 1px 3px #00000059}
+.back::after{content:"";position:absolute;left:18%;right:18%;top:22%;bottom:22%;border-radius:50%;background:radial-gradient(#C58B4A,#6B3E1B);border:3px solid #2B1A0C}
+.back img{z-index:1}
+.top{position:absolute;inset:0;touch-action:none;will-change:transform}
+.lift{position:absolute;inset:0}
+.lift.hover{animation:bob 4.8s ease-in-out infinite}
+@keyframes bob{0%,100%{transform:translateY(-10px) rotate(-.7deg)}50%{transform:translateY(-14px) rotate(.7deg)}}
+.zoom.hover-calm .lift.hover{animation-duration:9s}
+.flip{position:absolute;inset:0;will-change:transform}
+.face{position:absolute;inset:0}
+.shadow{box-shadow:0 10px 24px #0000008c}
+.hitb{box-shadow:0 0 0 3px var(--acc) inset}
+.foil{position:absolute;inset:0;background:linear-gradient(115deg,transparent 20%,#FF6EC740 32%,#73E8FF40 42%,#FFF17640 52%,#98FF9840 62%,#B388FF40 72%,transparent 84%);background-size:300% 300%;mix-blend-mode:screen;animation:fo 5.6s ease-in-out infinite alternate;pointer-events:none}
+.foil::after{content:"";position:absolute;inset:0;background:#ffffff14}
+@keyframes fo{from{background-position:100% 100%}to{background-position:0 0}}
+.glow{position:absolute;left:-12%;right:-12%;top:-8%;bottom:-8%;border-radius:50%;background:radial-gradient(closest-side,var(--acc),transparent);opacity:.5;animation:gl 1.8s ease-in-out infinite alternate;pointer-events:none}
+@keyframes gl{from{opacity:.3}to{opacity:.75}}
+.fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+.rays{position:absolute;left:50%;top:50%;width:160vmax;height:160vmax;margin:-80vmax 0 0 -80vmax;border-radius:50%;pointer-events:none;animation:rot 16s linear infinite;-webkit-mask:radial-gradient(closest-side,#000 0,transparent 100%);mask:radial-gradient(closest-side,#000 0,transparent 100%);opacity:0;transition:opacity .6s}
+.rays.on{opacity:1}
+@keyframes rot{to{transform:rotate(360deg)}}
+.flash{position:absolute;inset:-50vh -50vw;background:#fff;pointer-events:none;opacity:0;z-index:6}
+.banner{position:absolute;top:0;left:50%;transform:translateX(-50%) scale(.01);opacity:0;background:#000000b8;border-radius:16px;padding:8px 18px;text-align:center;z-index:7;pointer-events:none;transition:transform .5s cubic-bezier(.3,1.8,.5,1),opacity .2s;white-space:nowrap}
+.banner.on{transform:translateX(-50%) scale(1);opacity:1}
+.banner b{display:block;font-weight:900;font-size:22px}
+.banner span{font-weight:700;font-variant-numeric:tabular-nums}
+.info{height:112px;overflow:hidden;text-align:center;padding:0 16px;opacity:0;transform:translateY(10px);transition:opacity .3s,transform .3s}
+.info.on{opacity:1;transform:none}
+.info .n{font-size:20px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.info .t{font-size:12px;font-weight:600}
+.info .a{font-size:11px;color:var(--muted)}
+.info .p{font-size:17px;font-weight:600}
+.hint{font-size:12px;color:var(--muted);padding:6px 8px 10px;height:34px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+/* summary */
+.sum{flex:1;display:flex;flex-direction:column;min-height:0}
+.sumh{margin:8px 12px;background:var(--surf2);border-radius:16px;padding:16px}
+.sumh .v{font-size:28px;font-weight:800;color:var(--gold)}
+.lbl{font-size:12px;color:var(--muted)}
+.seg{display:flex;margin:0 12px;background:var(--surf);border-radius:10px;padding:3px}
+.seg button{flex:1;padding:7px;border-radius:8px;font-size:14px}
+.seg button.on{background:#ffffff1f}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 8px;padding:12px}
+.grid .cell{text-align:center;font-size:11px}
+.grid .cardimg{aspect-ratio:488/680;height:auto}
+.grid .cell span{display:block;margin-top:3px}
+.actions{display:flex;gap:12px;padding:12px}
+.actions button{flex:1}
+/* modal */
+.modal{position:fixed;inset:0;background:#000000cc;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;padding-top:max(20px,env(safe-area-inset-top))}
+.sheet{background:var(--bg);border-radius:20px;padding:16px;max-width:440px;width:100%;max-height:100%;overflow-y:auto;text-align:center}
+.sheet .cardimg{aspect-ratio:488/680;height:auto}
+.sheet h3{margin:12px 0 2px;font-size:22px}
+.sheet .links{display:flex;justify-content:center;gap:22px;margin-top:10px}
+.sheet .links a,.sheet .links button{color:var(--gold);font-weight:600;text-decoration:none;padding:8px}
+.dialog .sheet{text-align:left}
+.dialog .links{justify-content:flex-end}
+.about{padding:4px 20px 30px}
+.about h3{color:var(--gold);font-size:17px;margin:22px 0 4px}
+.about p{margin:0;font-size:15px}
+.about a{color:var(--gold)}
+@media (prefers-reduced-motion:reduce){.pack,.lift.hover,.rays,.foil,.glow,.sheen{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><div class="center"><div><div class="spin"></div>Loading…</div></div></div>
+<script>
+{
+const API='https://api.scryfall.com';
+const BACK='https://backs.scryfall.io/large/0/a/0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg';
+const RATIO=488/680;
+const $app=document.getElementById('app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=v=>v==null?'—':new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(v);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+// ---------- state ----------
+const S={screen:'sets',sets:[],allSets:[],setsErr:null,setsLoading:true,query:'',filter:'All',
+  session:store.get('packsim.session',{packs:0,value:0,best:null}),opening:null,pools:{}};
+const FILTERS={'All':null,'Expansions':['expansion'],'Core':['core'],'Masters':['masters'],'Draft Innovation':['draft_innovation']};
+const saveSession=()=>store.set('packsim.session',S.session);
+
+// ---------- models ----------
+const isBasic=c=>c.type.startsWith('Basic Land')||c.type.startsWith('Basic Snow Land');
+function treatment(c){const f=c.frame;if(f.includes('extendedart'))return'Extended Art';if(f.includes('showcase'))return'Showcase';if(c.border==='borderless')return'Borderless';if(c.fullArt&&!isBasic(c))return'Full Art';if(f.includes('etched'))return'Etched';return null}
+const canFoil=c=>!c.finishes.length||c.finishes.includes('foil')||c.finishes.includes('etched');
+const canNon=c=>!c.finishes.length||c.finishes.includes('nonfoil');
+const price=p=>p.foil?(p.c.usdFoil??p.c.usdEtched??p.c.usd):(p.c.usd??p.c.usdFoil);
+const isHit=p=>['rare','mythic','special','bonus'].includes(p.c.rarity)||!!treatment(p.c)||p.c.bonus;
+const RL={mythic:'Mythic Rare',rare:'Rare',uncommon:'Uncommon',common:'Common',special:'Special',bonus:'Bonus'};
+function tags(p){const t=[];if(p.foil)t.push('Foil');const tr=treatment(p.c);if(tr)t.push(tr);if(p.c.bonus)t.push(p.c.setName);t.push(RL[p.c.rarity]||p.c.rarity);return t.join(' · ')}
+function rcol(p){if(p.c.bonus)return'var(--spec)';return{mythic:'var(--mythic)',rare:'var(--rare)',uncommon:'var(--unc)',special:'var(--spec)',bonus:'var(--spec)'}[p.c.rarity]||'var(--com)'}
+const PACKS={
+  play:{title:'Play Booster',cards:14,colors:['#2B1B5E','#8A3D8F','#E0845A'],blurb:'6 commons, 3 uncommons, a wildcard, a foil wildcard, a land and a rare or mythic. Chance at a special guest.',real:s=>s.released>='2024-02-09'},
+  collector:{title:'Collector Booster',cards:15,colors:['#050505','#2E2410','#B08A2E','#111111'],blurb:'All foils and alternate art: foil commons and uncommons, showcase and borderless cards, extended-art and foil rares.',real:s=>s.released>='2019-10-04'},
+  draft:{title:'Draft Booster',cards:15,colors:['#4A0B0B','#B0302A','#E0703A'],blurb:'The classic pack: 10 commons, 3 uncommons, 1 rare or mythic and a basic land. One in three has a foil.',real:s=>s.released<'2024-02-09'},
+  set:{title:'Set Booster',cards:12,colors:['#0B3440','#1C8A8A','#6FD6C4'],blurb:'Built for opening: commons and uncommons, two wildcards, a guaranteed foil, a rare and a List slot.',real:s=>s.released>='2020-09-25'&&s.released<'2024-02-09'}};
+const grad=t=>`linear-gradient(${PACKS[t].colors.join(',')})`;
+
+// ---------- Scryfall ----------
+async function getJson(url){
+  const r=await fetch(url,{headers:{Accept:'application/json'}});
+  if(r.status===404)return{data:[],has_more:false};
+  if(r.status===429)throw new Error('Scryfall is busy right now. Try again in a minute.');
+  if(!r.ok)throw new Error('Scryfall returned HTTP '+r.status);
+  return r.json();
+}
+const MAIN_KIDS=['expansion','core','masters','draft_innovation'];
+const SKIP=new Set(['token','double_faced_token','emblem','art_series','planar','scheme','vanguard']);
+function parseCard(o,bonus){
+  if(SKIP.has(o.layout)||o.oversized)return null;
+  const faces=o.card_faces;let f=o.image_uris,b=null;
+  if(!f&&faces&&faces.length){f=faces[0].image_uris;if(faces.length>1)b=faces[1].image_uris}
+  const pr=o.prices||{},num=k=>pr[k]!=null&&pr[k]!==''?parseFloat(pr[k]):null;
+  return{id:o.id,name:o.name||'',setName:o.set_name||'',num:o.collector_number||'',rarity:o.rarity||'',
+    type:o.type_line||(faces&&faces[0].type_line)||'',img:f&&f.normal,imgL:f&&f.large,back:b&&b.normal,backL:b&&b.large,
+    border:o.border_color||'',frame:o.frame_effects||[],fullArt:!!o.full_art,promo:!!o.promo,finishes:o.finishes||[],
+    booster:!!o.booster,usd:num('usd'),usdFoil:num('usd_foil'),usdEtched:num('usd_etched'),uri:o.scryfall_uri,
+    artist:o.artist||(faces&&faces[0].artist)||null,bonus}
+}
+async function search(q,bonus,out,progress){
+  let url=API+'/cards/search?order=set&unique=prints&include_extras=false&q='+encodeURIComponent(q);
+  while(url){const j=await getJson(url);for(const o of j.data||[]){const c=parseCard(o,bonus);if(c)out.push(c)}
+    progress(out.length);url=j.has_more?j.next_page:null;if(url)await sleep(550)}
+}
+function poolFor(set){
+  if(S.pools[set.code])return S.pools[set.code];
+  const p=(async()=>{
+    const out=[];const prog=n=>{const o=S.opening;if(o&&o.set.code===set.code&&o.loading){o.loaded=n;render()}};
+    await search('e:'+set.code,false,out,prog);
+    const kids=S.allSets.filter(x=>x.parent===set.code&&!x.digital);
+    // reprint sheets filed under a related set code count as part of the main pool
+    for(const b of kids.filter(x=>MAIN_KIDS.includes(x.type))){await sleep(550);try{await search('e:'+b.code,false,out,prog)}catch(e){}}
+    for(const b of kids.filter(x=>x.type==='masterpiece')){await sleep(550);try{await search('e:'+b.code,true,out,prog)}catch(e){}}
+    return makePool(out);
+  })();
+  p.catch(()=>{delete S.pools[set.code]});
+  return S.pools[set.code]=p;
+}
+function makePool(all){
+  const main=all.filter(c=>!c.bonus),flagged=main.filter(c=>c.booster);
+  const bc=flagged.length>=40?flagged:main.filter(c=>!c.promo);
+  let basics=bc.filter(isBasic);if(!basics.length)basics=main.filter(isBasic);
+  // Per rarity, trust Scryfall's "in boosters" flag only when it covers a real share of the set's cards.
+  // Some sets (e.g. Mystery Booster Commander) flag only a handful, which made a few cards repeat endlessly.
+  const names=l=>new Set(l.map(c=>c.name)).size;
+  const regOf=(l,r)=>l.filter(c=>c.rarity===r&&!treatment(c)&&!isBasic(c)&&!c.promo);
+  const R=r=>{const f=regOf(flagged,r),a=regOf(main,r);return names(f)>=Math.max(8,names(a)*.5)?f:a};
+  const tr=main.filter(c=>treatment(c)&&!isBasic(c)&&(c.booster||!c.promo));
+  return{bonus:all.filter(c=>c.bonus&&!isBasic(c)),basics,commons:R('common'),uncommons:R('uncommon'),rares:R('rare'),mythics:R('mythic'),
+    specials:bc.filter(c=>c.rarity==='special'||c.rarity==='bonus'),
+    tCU:tr.filter(c=>c.rarity==='common'||c.rarity==='uncommon'),tRM:tr.filter(c=>c.rarity==='rare'||c.rarity==='mythic')};
+}
+const usable=p=>p.commons.length||p.uncommons.length||p.rares.length;
+
+// ---------- pack generator (approximate published collation) ----------
+const nameGroups=new WeakMap();
+function byName(l){let g=nameGroups.get(l);if(!g){const m=new Map();for(const c of l){const k=c.name;m.has(k)?m.get(k).push(c):m.set(k,[c])}g=[...m.values()];nameGroups.set(l,g)}return g}
+function generate(P,type){
+  const used=new Set(),out=[],ch=x=>Math.random()<x,or=(...l)=>l.find(a=>a.length)||[];
+  const cp=()=>or(P.commons,P.uncommons,P.rares),up=()=>or(P.uncommons,P.commons,P.rares);
+  const rp=()=>P.mythics.length&&ch(1/7.4)?P.mythics:or(P.rares,P.mythics,P.uncommons);
+  const trp=()=>{const w=ch(1/6)?'mythic':'rare';return or(P.tRM.filter(c=>c.rarity===w),P.tRM)};
+  // Every card name gets an equal chance (however many printings it has), and no name repeats in a pack.
+  const pick=l=>{if(!l.length)return null;const g=byName(l),r=Math.floor(Math.random()*g.length);
+    for(let i=0;i<g.length;i++){const grp=g[(r+i)%g.length];if(!used.has(grp[0].name)){used.add(grp[0].name);return grp[Math.floor(Math.random()*grp.length)]}}
+    const grp=g[r];return grp[Math.floor(Math.random()*grp.length)]};
+  const add=(l,foil,slot)=>{const m=l.filter(c=>foil?canFoil(c):canNon(c));const c=pick(m.length?m:l);if(!c)return;out.push({c,foil:foil?canFoil(c):!canNon(c),slot})};
+  const rare=(foil,tc,slot='Rare / Mythic')=>{if(P.tRM.length&&ch(tc))add(trp(),foil,slot);else add(rp(),foil,slot)};
+  const wild=(foil,slot,c,u,r,m,t)=>{const x=Math.random()*(c+u+r+m+t);add(x<c?cp():x<c+u?up():x<c+u+r?or(P.rares,P.uncommons):x<c+u+r+m?or(P.mythics,P.rares):or(P.tCU.concat(P.tRM),P.rares),foil,slot)};
+  const land=fc=>{if(P.basics.length)add(P.basics,ch(fc),'Land');else add(cp(),false,'Common')};
+  const rep=(n,f)=>{for(let i=0;i<n;i++)f()};
+  if(type==='play'){rep(6,()=>add(cp(),false,'Common'));const g=or(P.bonus,P.specials);if(g.length&&ch(.125))add(g,false,'Special Guest');else add(cp(),false,'Common');
+    rep(3,()=>add(up(),false,'Uncommon'));land(.2);wild(false,'Wildcard',.40,.35,.17,.03,.05);wild(true,'Foil Wildcard',.55,.30,.105,.02,.025);rare(false,.12)}
+  else if(type==='draft'){const hf=ch(1/3),hb=P.bonus.length&&ch(.5);let n=10;if(hf)n--;if(hb)n--;rep(n,()=>add(cp(),false,'Common'));rep(3,()=>add(up(),false,'Uncommon'));
+    if(hb)add(P.bonus,ch(.15),'Bonus Sheet');land(0);if(hf)wild(true,'Foil',.60,.25,.10,.02,.03);rare(false,0)}
+  else if(type==='set'){land(.15);rep(4,()=>add(cp(),false,'Common'));rep(2,()=>add(up(),false,'Uncommon'));const l=or(P.bonus,P.specials);
+    if(l.length&&ch(.25))add(l,false,'The List / Bonus');else add(cp(),false,'Common');rep(2,()=>wild(false,'Wildcard',.35,.40,.18,.03,.04));wild(true,'Foil',.50,.30,.13,.03,.04);rare(false,.25)}
+  else{rep(5,()=>add(cp(),true,'Foil Common'));rep(3,()=>add(up(),true,'Foil Uncommon'));if(P.bonus.length)add(P.bonus,ch(.5),'Bonus Sheet');else add(up(),true,'Foil Uncommon');
+    add(or(P.basics.filter(c=>c.fullArt),P.basics,cp()),true,'Foil Land');add(or(P.tCU,cp()),true,'Foil Showcase C/U');add(or(P.tCU,up()),false,'Showcase C/U');
+    add(or(trp(),rp()),false,'Alt-Art Rare / Mythic');rare(true,0,'Foil Rare / Mythic');add(or(trp(),rp()),true,'Foil Hero Slot')}
+  return out;
+}
+
+// ---------- navigation / actions ----------
+async function loadSets(){
+  S.setsLoading=true;S.setsErr=null;render();
+  try{const j=await getJson(API+'/sets');
+    S.allSets=(j.data||[]).map(o=>({code:o.code,name:o.name,type:o.set_type,released:o.released_at||'',icon:o.icon_svg_uri,count:o.card_count||0,parent:o.parent_set_code,digital:!!o.digital}));
+    const d=new Date(),today=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    S.sets=S.allSets.filter(s=>['core','expansion','masters','draft_innovation'].includes(s.type)&&!s.digital&&s.count>=40&&s.released&&s.released<=today).sort((a,b)=>a.released<b.released?1:-1);
+  }catch(e){S.setsErr=e.message||'Couldn’t reach Scryfall'}
+  S.setsLoading=false;render();
+}
+function go(screen){S.screen=screen;render()}
+function selectSet(code){S.cur=S.sets.find(s=>s.code===code);poolFor(S.cur);go('choose')}
+async function choose(type){
+  const set=S.cur;S.opening={set,type,loading:true,loaded:0,err:null,pack:[],phase:'sealed',index:0,packId:0};go('open');
+  try{const P=await poolFor(set);const o=S.opening;if(!o||o.set!==set)return;
+    if(!usable(P)){o.loading=false;o.err='Scryfall has no booster card data for this set.'}
+    else{S.pool=P;o.pack=generate(P,type);o.loading=false;o.packId++;prefetch(o.pack)}
+  }catch(e){if(S.opening){S.opening.loading=false;S.opening.err=e.message}}
+  render();
+}
+function prefetch(pack){for(const p of pack)if(p.c.img){const i=new Image();i.src=p.c.img}const b=new Image();b.src=BACK}
+function openPack(){
+  const o=S.opening,total=o.pack.reduce((a,p)=>a+(price(p)||0),0);
+  const best=o.pack.reduce((a,p)=>(price(p)||0)>(a?price(a)||0:-1)?p:a,null);
+  S.session.packs++;S.session.value+=total;
+  if(best&&(!S.session.best||(price(best)||0)>S.session.best.price))S.session.best={name:best.c.name,price:price(best)||0};
+  saveSession();o.phase='revealing';o.index=0;render();
+}
+function openAnother(){const o=S.opening;o.pack=generate(S.pool,o.type);o.phase='sealed';o.index=0;o.packId++;prefetch(o.pack);render()}
+function back(){
+  if(S.screen==='open'){S.opening=null;go('choose')}else go('sets');
+}
+function askReset(){
+  modal(`<div class="sheet"><h3>Reset session?</h3><p class="lbl" style="font-size:15px">This clears ${S.session.packs} packs and ${fmt(S.session.value)} pulled, plus your session best pull.</p>
+  <div class="links"><button data-a="close">Cancel</button><button data-a="reset">Reset</button></div></div>`,'dialog');
+}
+
+// ---------- rendering ----------
+function bar(title,sub,{backBtn=false,right='',gold=false}={}){
+  return `<div class="bar">${backBtn?'<button class="ib" data-a="back" aria-label="Back">‹</button>':''}<div class="t"><h1>${esc(title)}</h1>${sub?`<div class="sub ${gold?'gold':''}">${esc(sub)}</div>`:''}</div>${right}</div>`;
+}
+const icon=(s,cls='')=>s.icon?`<img class="icon ${cls}" src="${esc(s.icon)}" alt="">`:'';
+function render(){
+  const s=S.screen;
+  if(s==='sets')return renderSets();
+  if(s==='choose')return renderChoose();
+  if(s==='about')return renderAbout();
+  if(s==='open')return renderOpen();
+}
+function renderSets(){
+  const q=S.query.trim().toLowerCase(),types=FILTERS[S.filter];
+  const list=S.sets.filter(s=>(!types||types.includes(s.type))&&(!q||s.name.toLowerCase().includes(q)||s.code===q));
+  const sub=S.session.packs?`${S.session.packs} packs opened · ${fmt(S.session.value)} pulled`:'';
+  const prevScroll=$app.querySelector('.scroll')?.scrollTop||0;
+  const hadFocus=document.activeElement&&document.activeElement.id==='q';
+  let body;
+  if(S.setsLoading)body='<div class="center"><div><div class="spin"></div>Loading sets from Scryfall…</div></div>';
+  else if(S.setsErr)body=`<div class="center"><div><b>Something went wrong</b><p>${esc(S.setsErr)}</p><button class="btn" data-a="retrySets">Try again</button></div></div>`;
+  else body=`<div class="scroll">${list.map(s=>`<button class="row" data-set="${esc(s.code)}">${icon(s)}<div style="flex:1;min-width:0"><div class="nm">${esc(s.name)}</div><div class="meta">${esc(s.code.toUpperCase())} · ${esc(s.type.split('_').map(w=>w[0].toUpperCase()+w.slice(1)).join(' '))} · ${esc(s.released.slice(0,4))}</div></div><span style="color:var(--muted)">›</span></button>`).join('')||'<p class="note" style="padding:24px">No sets match.</p>'}</div>`;
+  $app.innerHTML=bar('ManaRip',sub,{gold:true,right:`${S.session.packs?'<button class="tb" data-a="askReset">Reset</button>':''}<button class="ib" data-a="about" aria-label="About">ⓘ</button>`})+
+    `<div class="search"><span style="color:var(--muted)">⌕</span><input id="q" type="search" placeholder="Search sets or codes" value="${esc(S.query)}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="chips">${Object.keys(FILTERS).map(f=>`<button class="chip ${f===S.filter?'on':''}" data-f="${esc(f)}">${esc(f)}</button>`).join('')}</div>`+body;
+  const qi=document.getElementById('q');
+  qi.addEventListener('input',e=>{S.query=e.target.value;renderSets()});
+  if(hadFocus){qi.focus();qi.setSelectionRange(qi.value.length,qi.value.length)}
+  const sc=$app.querySelector('.scroll');if(sc&&!hadFocus)sc.scrollTop=prevScroll;
+}
+function renderChoose(){
+  const s=S.cur,types=Object.keys(PACKS).sort((a,b)=>PACKS[b].real(s)-PACKS[a].real(s));
+  $app.innerHTML=bar('Choose a pack','',{backBtn:true})+`<div class="scroll"><div class="hero">${icon(s,'gold')}<h2>${esc(s.name)}</h2><div class="lbl">${esc(s.code.toUpperCase())} · Released ${esc(s.released)} · ${s.count} cards</div></div>
+  ${types.map(t=>{const P=PACKS[t],r=P.real(s);return`<button class="pt" data-pack="${t}"><div class="mini" style="background:${grad(t)}">${icon(s)}</div><div><b>${P.title}</b><span class="tag ${r?'real':''}">${r?'REAL PRODUCT':'WHAT-IF'}</span><div class="n">${P.cards} cards</div><p>${P.blurb}</p></div></button>`}).join('')}
+  <p class="note">Card data and images from Scryfall. Pack contents follow approximate published collation, so odds are a simulation, not exact.</p></div>`;
+}
+function renderAbout(){
+  $app.innerHTML=bar('About','',{backBtn:true})+`<div class="scroll about"><h2 style="margin:6px 0 4px">ManaRip</h2><p class="lbl">Web version 1.7</p>
+  <p>A free, just-for-fun booster pack opening simulator. Pick a set and a pack type, rip it open and see what you pull.</p>
+  <p class="lbl" style="margin-top:8px">Tip: in Safari, tap Share → Add to Home Screen to use it like an app.</p>
+  <h3>Not affiliated with Wizards of the Coast</h3><p>ManaRip is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC. Magic: The Gathering is a trademark of Wizards of the Coast LLC.</p>
+  <h3>Card data and images</h3><p>Card data, prices and images are provided by <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a>. ManaRip is not produced by or endorsed by Scryfall. Card artwork belongs to its artists, who are credited on each card.</p>
+  <h3>Prices and odds</h3><p>Prices are Scryfall's daily US market prices and are for fun only. Pack contents follow approximate published collation, so pull rates are a simulation. Nothing in this app can be bought, sold or redeemed.</p>
+  <h3>Privacy</h3><p>ManaRip doesn't collect or share any personal information. Session totals are saved only in your browser.</p></div>`;
+}
+function renderOpen(){
+  const o=S.opening,P=PACKS[o.type];
+  const right=o.phase==='revealing'&&!o.loading?'<button class="tb" data-a="skip">Skip</button>':'';
+  let body;
+  if(o.err)body=`<div class="center"><div><b>Something went wrong</b><p>${esc(o.err)}</p><button class="btn" data-a="retryOpen">Try again</button></div></div>`;
+  else if(o.loading)body=`<div class="center"><div><div class="spin"></div>${o.loaded?`Loaded ${o.loaded} cards…`:`Fetching ${esc(o.set.name)} from Scryfall…`}</div></div>`;
+  else if(o.phase==='sealed')body=`<div class="sealed"><div class="pack" data-a="openPack" style="background:${grad(o.type)}"><div class="sheen"></div>${icon(o.set)}<h3>${esc(o.set.name)}</h3><div class="ty" style="color:${o.type==='collector'?'var(--gold)':'#fff'}">${P.title.toUpperCase()}</div><div class="cn">${P.cards} CARDS</div></div><div style="color:var(--muted)">Tap the pack to open it</div></div>`;
+  else if(o.phase==='summary')body=summaryHtml(o);
+  else body='<div class="reveal" id="rv"></div>';
+  $app.innerHTML=bar(P.title,o.set.name,{backBtn:true,right})+body;
+  if(o.phase==='revealing'&&!o.loading&&!o.err)mountReveal();
+}
+function summaryHtml(o){
+  const total=o.pack.reduce((a,p)=>a+(price(p)||0),0);
+  const best=o.pack.reduce((a,p)=>(price(p)||0)>(a?price(a)||0:-1)?p:a,null);
+  const shown=o.sortVal?[...o.pack].sort((a,b)=>(price(b)||0)-(price(a)||0)):o.pack;
+  return`<div class="sum"><div class="scroll"><div class="sumh"><div style="display:flex;justify-content:space-between;gap:12px"><div><div class="lbl">Pack value</div><div class="v">${fmt(total)}</div></div>
+  <div style="text-align:right"><div class="lbl">This session</div><div style="font-weight:600;font-size:15px">${S.session.packs} packs · ${fmt(S.session.value)}</div><button class="tb" style="padding:4px 0;font-size:13px" data-a="askReset">Reset session</button></div></div>
+  ${best&&price(best)!=null?`<div style="font-size:12px;color:${rcol(best)};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Top pull: ${esc(best.c.name)} (${fmt(price(best))})</div>`:''}
+  ${S.session.best?`<div class="lbl" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Session best: ${esc(S.session.best.name)} (${fmt(S.session.best.price)})</div>`:''}</div>
+  <div class="seg"><button class="${o.sortVal?'':'on'}" data-sort="0">Pack order</button><button class="${o.sortVal?'on':''}" data-sort="1">By value</button></div>
+  <div class="grid">${shown.map(p=>{const i=o.pack.indexOf(p);return`<div class="cell" data-detail="${i}">${faceHtml(p,isHit(p))}<span style="color:${isHit(p)?rcol(p):'var(--muted)'}">${fmt(price(p))}${p.foil?' ✦':''}</span></div>`}).join('')}</div></div>
+  <div class="actions"><button class="btn ghost" data-a="back">Change pack</button><button class="btn" data-a="another">Open another</button></div></div>`;
+}
+function faceHtml(p,border,large){
+  const u=large?(p.c.imgL||p.c.img):p.c.img;
+  return`<div class="cardimg" style="${border?`box-shadow:0 0 0 2px ${rcol(p)}`:''}"><div class="nm">${esc(p.c.name)}</div>${u?`<img src="${esc(u)}" alt="${esc(p.c.name)}" draggable="false">`:''}${p.foil?'<div class="foil"></div>':''}</div>`;
+}
+const backHtml=()=>`<div class="cardimg back"><img src="${BACK}" alt="" draggable="false" onerror="this.remove()"></div>`;
+function showDetail(p){
+  let side=0;
+  const draw=()=>{const u=side?(p.c.backL||p.c.back):(p.c.imgL||p.c.img);
+    modal(`<div class="sheet"><div class="cardimg"><div class="nm">${esc(p.c.name)}</div>${u?`<img src="${esc(u)}" alt="">`:''}${p.foil?'<div class="foil"></div>':''}</div>
+    <h3>${esc(p.c.name)}</h3><div style="font-size:12px;font-weight:600;color:${rcol(p)}">${esc(tags(p).toUpperCase())}</div>
+    <div class="lbl">${esc(p.c.setName)} · #${esc(p.c.num)} · ${esc(p.slot)}</div>${p.c.artist?`<div class="lbl">Illustrated by ${esc(p.c.artist)}</div>`:''}
+    <div style="color:var(--gold);font-weight:700;margin-top:4px">${fmt(price(p))}</div>
+    <div class="links">${p.c.back?'<button data-a="flipDetail">'+(side?'Front':'Flip')+'</button>':''}${p.c.uri?`<a href="${esc(p.c.uri)}" target="_blank" rel="noopener">Scryfall</a>`:''}<button data-a="close">Close</button></div></div>`);
+    document.querySelector('.modal [data-a=flipDetail]')?.addEventListener('click',e=>{e.stopPropagation();side^=1;draw()});};
+  draw();
+}
+function modal(html,cls=''){
+  closeModal();const m=document.createElement('div');m.className='modal '+cls;m.innerHTML=html;
+  m.addEventListener('click',e=>{if(e.target===m||e.target.closest('.cardimg'))closeModal()});
+  document.body.appendChild(m);
+}
+function closeModal(){document.querySelector('.modal')?.remove()}
+
+// ---------- reveal: pile, swipe-to-flip, tap-to-zoom, swipe-to-discard ----------
+function askew(k){let x=(k*7919+13)>>>0;const n=()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296};return{dx:(n()-.5)*8,dy:(n()-.5)*6,rot:(n()-.5)*5}}
+const tierOf=v=>v==null?0:v>=100?4:v>=50?3:v>=20?2:v>=5?1:0;
+const TIERS={1:{l:'Nice pull!',c:'#5BE38A',sp:['#5BE38A','#B8FFD0','#fff'],n:26,rays:0,flash:0,reach:.55},
+  2:{l:'Big hit!',c:'#E8B84A',sp:['#E8B84A','#FFF1B8','#fff','#FFC94D'],n:48,rays:10,flash:.22,reach:.75},
+  3:{l:'HUGE PULL!',c:'#F26B1D',sp:['#F26B1D','#E8B84A','#FFE0B0','#fff'],n:80,rays:14,flash:.45,reach:.95},
+  4:{l:'JACKPOT!!',c:'rainbow',sp:['#FF5C5C','#FFB13B','#FFF15C','#5CFF8A','#5CC8FF','#B45CFF','#fff'],n:130,rays:18,flash:.65,reach:1.15}};
+let fxRAF=0;
+function mountReveal(){
+  const o=S.opening,rv=document.getElementById('rv'),p=o.pack[o.index];
+  rv.innerHTML=`<div class="rh">${o.index+1} / ${o.pack.length} · ${esc(p.slot)}</div><div class="prog"><i style="width:${(o.index+1)/o.pack.length*100}%"></i></div>
+   <div class="stage"><div class="rays"></div><div class="pile"></div><canvas class="fx"></canvas><div class="flash"></div><div class="banner"></div></div>
+   <div class="info"></div><div class="hint">Swipe left or right (or tap) to flip it</div>`;
+  const stage=rv.querySelector('.stage'),pile=rv.querySelector('.pile');
+  const sz=()=>{if(o.W&&!sz.force){pile.style.width=o.W+'px';pile.style.height=o.W/RATIO+'px';return o.W}sz.force=false;const r=stage.getBoundingClientRect();const w=Math.min(r.width*.8,380,r.height*.82*RATIO);o.W=w;pile.style.width=w+'px';pile.style.height=w/RATIO+'px';return w};
+  let W=sz();
+  // the rest of the pack, each card at its own fixed askew
+  let piles='';for(let k=o.pack.length-1;k>o.index;k--){const a=askew(k);piles+=`<div class="c" style="transform:translate(${a.dx}px,${a.dy}px) rotate(${a.rot}deg)">${backHtml()}</div>`}
+  const rest=askew(o.index),hit=isHit(p),acc=rcol(p);
+  pile.innerHTML=piles+`<div class="top" style="--acc:${acc}"><div class="lift"><div class="flip"><div class="face">${backHtml()}</div><div class="face front" style="display:none">${faceHtml(p,hit)}</div></div></div></div>`;
+  const top=pile.querySelector('.top'),lift=top.querySelector('.lift'),flipEl=top.querySelector('.flip');
+  const [backFace,frontFace]=flipEl.querySelectorAll('.face');
+  let flip=0,dir=1,x=0,faceUp=false,busy=false,zoom=false,anim=0;
+  // Animate flip (and x) in JS so the back/front swap happens exactly at the halfway point.
+  // Safari doesn't reliably hide the reverse side of a 3D-flipped element, so we never rely on it.
+  const tween=(toFlip,toX,ms,ease,done)=>{cancelAnimationFrame(anim);const f0=flip,x0=x,t0=performance.now();
+    const step=now=>{const k=Math.min(1,(now-t0)/ms),e=ease(k);flip=f0+(toFlip-f0)*e;x=x0+(toX-x0)*e;apply();
+      if(k<1)anim=requestAnimationFrame(step);else done&&done()};anim=requestAnimationFrame(step)};
+  const inOut=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+  const springy=k=>1+2.2*Math.pow(k-1,3)+1.2*Math.pow(k-1,2);
+  const apply=(anim)=>{
+    const up=flip>=.5;backFace.style.display=up?'none':'';frontFace.style.display=up?'':'none';
+    const settle=1-flip,l=1+.08*Math.sin(Math.PI*flip);
+    const tilt=faceUp?x/110*8:0;
+    top.style.transition=anim||'none';flipEl.style.transition='none';
+    top.style.transform=`translate(${x+rest.dx*settle}px,${rest.dy*settle}px) rotate(${tilt+rest.rot*settle}deg) scale(${zoom?1.38:1})`;
+    // 2D flip on the long edge: squeeze to a sliver, swap faces, widen again. No 3D, nothing mirrored.
+    const w=Math.max(.002,Math.abs(Math.cos(Math.PI*flip))),sk=dir*Math.sin(Math.PI*flip)*7*(flip<.5?1:-1);
+    flipEl.style.transform=`scale(${l}) scaleX(${w}) skewY(${sk}deg)`;
+    top.style.zIndex=zoom?20:2;
+  };
+  apply();
+  const info=rv.querySelector('.info'),hint=rv.querySelector('.hint');
+  const finishFlip=()=>{if(busy||faceUp)return;busy=true;
+    tween(1,0,360,inOut,()=>{faceUp=true;busy=false;lift.classList.add('hover');lift.querySelector('.front .cardimg').classList.add('shadow');
+      if(hit){const g=document.createElement('div');g.className='glow';top.prepend(g)}
+      info.innerHTML=`<div class="n">${esc(p.c.name)}</div><div class="t" style="color:${acc}">${esc(tags(p).toUpperCase())}</div>${p.c.artist?`<div class="a">Illustrated by ${esc(p.c.artist)}</div>`:''}<div class="p" style="color:${(price(p)||0)>=5?'var(--gold)':'#fff'}">${fmt(price(p))}</div>`;
+      info.classList.add('on');hint.textContent='Tap to zoom · swipe left or right for the next card';
+      celebrate(rv,stage,pile,price(p));
+      if(navigator.vibrate)navigator.vibrate(hit?40:10);
+    })};
+  const toss=d=>{if(busy||!faceUp)return;busy=true;zoom=false;x=d*700;apply('transform .24s ease-in');
+    setTimeout(()=>{cancelAnimationFrame(fxRAF);o.index<o.pack.length-1?o.index++:o.phase='summary';o.phase==='summary'?render():mountReveal()},240)};
+  const settle=()=>{if(faceUp){x=0;apply('transform .3s cubic-bezier(.3,1.4,.5,1)')}else tween(0,0,300,springy)};
+  // gestures on the untransformed stage so directions are never mirrored
+  let sx=0,sy=0,st=0,dragging=false,pts=[];
+  stage.onpointerdown=e=>{if(busy)return;cancelAnimationFrame(anim);sx=e.clientX;sy=e.clientY;st=performance.now();dragging=true;pts=[[st,0]];stage.setPointerCapture(e.pointerId)};
+  stage.onpointermove=e=>{if(!dragging||busy)return;const dx=e.clientX-sx;const t=performance.now();pts.push([t,dx]);if(pts.length>8)pts.shift();
+    if(Math.abs(dx)<6)return;
+    if(!faceUp){dir=dx>0?1:-1;flip=Math.min(Math.abs(dx)/200,.95);x=dx*.3}else x=dx;apply()};
+  stage.onpointerup=e=>{if(!dragging)return;dragging=false;if(busy)return;const dx=e.clientX-sx,dt=performance.now()-st;
+    if(Math.abs(dx)<6&&Math.abs(e.clientY-sy)<10&&dt<400){ // tap
+      if(faceUp){zoom=!zoom;apply('transform .38s cubic-bezier(.3,1.3,.5,1)')}else finishFlip();return}
+    const a=pts[0],b=pts[pts.length-1],v=b[0]>a[0]?(b[1]-a[1])/(b[0]-a[0])*1000:0;
+    if(!faceUp){if(Math.abs(v)>900||flip>.45){if(Math.abs(v)>900)dir=v>0?1:-1;finishFlip()}else settle()}
+    else if(Math.abs(dx)>110||Math.abs(v)>900)toss((dx||v)>=0?1:-1);else settle()};
+  stage.onpointercancel=()=>{dragging=false;if(!busy)settle()};
+  window.onresize=()=>{sz.force=true;W=sz();apply()};
+}
+function celebrate(rv,stage,pile,v){
+  const tier=tierOf(v);if(!tier)return;const T=TIERS[tier];
+  const color=T.c==='rainbow'?'#FF5CF0':T.c;
+  if(navigator.vibrate)navigator.vibrate(Array.from({length:tier*2-1},(_,i)=>i%2?80:40));
+  const rays=rv.querySelector('.rays');
+  if(T.rays){const sw=360/T.rays;rays.style.background=T.c==='rainbow'
+      ?`repeating-conic-gradient(from 0deg,#FF5C5C66 0deg ${sw*.22}deg,#5CC8FF55 ${sw*.22}deg ${sw*.45}deg,transparent ${sw*.45}deg ${sw}deg)`
+      :`repeating-conic-gradient(from 0deg,${color}5c 0deg ${sw*.45}deg,transparent ${sw*.45}deg ${sw}deg)`;rays.classList.add('on')}
+  const fl=rv.querySelector('.flash');if(T.flash){fl.style.transition='none';fl.style.opacity=T.flash;requestAnimationFrame(()=>{fl.style.transition='opacity .75s';fl.style.opacity=0})}
+  if(tier>=3){const amp=tier>=4?12:7;for(let i=0;i<8;i++)setTimeout(()=>pile.style.transform=`translateX(${amp*(1-i/9)*(i%2?-1:1)}px)`,45*i);setTimeout(()=>pile.style.transform='',380)}
+  const bn=rv.querySelector('.banner');bn.innerHTML=`<b style="color:${color};font-size:${[0,22,25,29,29][tier]}px">${T.l}</b><span>${fmt(0)}</span>`;
+  requestAnimationFrame(()=>bn.classList.add('on'));
+  const span=bn.querySelector('span'),b=bn.querySelector('b'),cd=700+tier*250;
+  // sparks + count-up
+  const cv=rv.querySelector('.fx'),dpr=window.devicePixelRatio||1,r=cv.getBoundingClientRect();cv.width=r.width*dpr;cv.height=r.height*dpr;
+  const ctx=cv.getContext('2d');ctx.scale(dpr,dpr);
+  const sparks=Array.from({length:T.n},(_,i)=>({a:Math.random()*Math.PI*2,s:.35+Math.random()*.65,r:2+Math.random()*(2.5+tier),col:T.sp[Math.floor(Math.random()*T.sp.length)],
+    d:tier>=3&&i%3===0?.18+Math.random()*.12:Math.random()*.06,tw:Math.random()<.35}));
+  const dur=1500+tier*300,t0=performance.now(),reach=Math.min(r.width,r.height)*T.reach,cx=r.width/2,cy=r.height/2;
+  const frame=now=>{const t=now-t0,p=Math.min(1,t/dur);ctx.clearRect(0,0,r.width,r.height);
+    for(const s of sparks){const l=Math.min(1,Math.max(0,(p-s.d)/(1-s.d)));if(l<=0||l>=1)continue;
+      const e=1-Math.pow(1-l,3),d=reach*s.s*e,x=cx+Math.cos(s.a)*d,y=cy+Math.sin(s.a)*d+l*l*reach*.25,rad=s.r*(1-l*.4);
+      ctx.globalAlpha=1-l;ctx.fillStyle=ctx.strokeStyle=s.col;
+      if(s.tw){const arm=rad*2.6;ctx.lineWidth=rad*.6;ctx.beginPath();ctx.moveTo(x-arm,y);ctx.lineTo(x+arm,y);ctx.moveTo(x,y-arm);ctx.lineTo(x,y+arm);ctx.stroke()}
+      ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.fill()}
+    ctx.globalAlpha=1;
+    const k=Math.min(1,t/cd);span.textContent=fmt(v*(1-Math.pow(1-k,2)));
+    if(T.c==='rainbow')b.style.color=`hsl(${(t/1800*360)%360},100%,68%)`;
+    if(p<1||T.c==='rainbow'||k<1)fxRAF=requestAnimationFrame(frame)};
+  cancelAnimationFrame(fxRAF);fxRAF=requestAnimationFrame(frame);
+}
+
+// ---------- events ----------
+$app.addEventListener('click',e=>{
+  const t=e.target.closest('[data-a],[data-set],[data-f],[data-pack],[data-detail],[data-sort]');if(!t)return;
+  if(t.dataset.set)return selectSet(t.dataset.set);
+  if(t.dataset.f){S.filter=t.dataset.f;return renderSets()}
+  if(t.dataset.pack)return choose(t.dataset.pack);
+  if(t.dataset.detail)return showDetail(S.opening.pack[+t.dataset.detail]);
+  if(t.dataset.sort){S.opening.sortVal=t.dataset.sort==='1';return render()}
+  const a=t.dataset.a;
+  if(a==='back'){cancelAnimationFrame(fxRAF);return back()}
+  if(a==='about')return go('about');
+  if(a==='retrySets')return loadSets();
+  if(a==='retryOpen')return choose(S.opening.type);
+  if(a==='skip'){cancelAnimationFrame(fxRAF);S.opening.phase='summary';return render()}
+  if(a==='another')return openAnother();
+  if(a==='askReset')return askReset();
+  if(a==='openPack'){if(t.classList.contains('go'))return;t.classList.add('go');setTimeout(openPack,380)}
+});
+document.body.addEventListener('click',e=>{
+  const a=e.target.closest('.modal [data-a]')?.dataset.a;
+  if(a==='close')closeModal();
+  if(a==='reset'){S.session={packs:0,value:0,best:null};saveSession();closeModal();render()}
+});
+window.addEventListener('popstate',()=>{if(S.screen!=='sets'){history.pushState(null,'');back()}});
+history.pushState(null,'');
+loadSets();
+}
+</script>
+</body>
+</html>
