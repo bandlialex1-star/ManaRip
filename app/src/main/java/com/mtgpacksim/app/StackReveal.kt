@@ -68,12 +68,11 @@ import kotlin.random.Random
 /** Scryfall's image of the standard Magic card back. */
 const val CARD_BACK_URL = "https://backs.scryfall.io/large/0/a/0aeebaf5-8c7d-4636-9e82-8c27447861f7.jpg"
 
-/** Real card back from Scryfall, with the drawn back underneath as a fallback while loading / offline. */
+/** The Magic card back, from Scryfall. */
 @Composable
 fun MtgCardBack(modifier: Modifier = Modifier) {
-    Box(modifier.clip(CardShape)) {
-        CardBack(Modifier.fillMaxSize())
-        if (BuildConfig.OFFICIAL_CARD_BACK) AsyncImage(
+    Box(modifier.clip(CardShape).background(Color(0xFF15110C))) {
+        AsyncImage(
             model = CARD_BACK_URL,
             contentDescription = "Card back",
             contentScale = ContentScale.Crop,

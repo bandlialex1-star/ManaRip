@@ -12,9 +12,8 @@ android {
         applicationId = "com.manarip.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0"
-        buildConfigField("boolean", "OFFICIAL_CARD_BACK", "true")
+        versionCode = 2
+        versionName = "1.1"
     }
 
     // Fixed keystore so new ManaRip builds update the installed app without uninstalling.

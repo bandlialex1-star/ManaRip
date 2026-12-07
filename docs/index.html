@@ -85,8 +85,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;paddin
 .cardimg{width:100%;height:100%;border-radius:5%/3.6%;overflow:hidden;position:relative;background:#1E1E22}
 .cardimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
 .cardimg .nm{position:absolute;inset:0;display:grid;place-items:center;padding:8px;font-size:12px;color:#ffffff99;text-align:center}
-.back{background:radial-gradient(#4A3A2A,#1D140C);box-shadow:0 1px 3px #00000059}
-.back::after{content:"";position:absolute;left:18%;right:18%;top:22%;bottom:22%;border-radius:50%;background:radial-gradient(#C58B4A,#6B3E1B);border:3px solid #2B1A0C}
+.back{background:#15110C;box-shadow:0 1px 3px #00000059}
 .back img{z-index:1}
 .top{position:absolute;inset:0;touch-action:none;will-change:transform}
 .lift{position:absolute;inset:0}
@@ -251,8 +250,14 @@ function generate(P,type){
   // Every card name gets an equal chance (however many printings it has), and no name repeats in a pack.
   const pick=l=>{if(!l.length)return null;const g=byName(l),r=Math.floor(Math.random()*g.length);
     for(let i=0;i<g.length;i++){const grp=g[(r+i)%g.length];if(!used.has(grp[0].name)){used.add(grp[0].name);return grp[Math.floor(Math.random()*grp.length)]}}
-    const grp=g[r];return grp[Math.floor(Math.random()*grp.length)]};
-  const add=(l,foil,slot)=>{const m=l.filter(c=>foil?canFoil(c):canNon(c));const c=pick(m.length?m:l);if(!c)return;out.push({c,foil:foil?canFoil(c):!canNon(c),slot})};
+    return null};
+  // Everything a booster could show, used when a rarity's sheet runs out of different cards.
+  const everything=[].concat(P.commons,P.uncommons,P.rares,P.mythics,P.tCU,P.tRM,P.specials);
+  // Never repeat a card in a pack. If a sheet runs out of different cards (some sets on Scryfall list only a
+  // handful, e.g. Mystery Booster Commander has a single common), draw a different card from the rest of the set.
+  const fin=(l,foil)=>{const m=l.filter(c=>foil?canFoil(c):canNon(c));return m.length?m:l};
+  const add=(l,foil,slot)=>{let c=pick(fin(l,foil));if(!c){c=pick(fin(everything,foil));if(c)slot=RL[c.rarity]||c.rarity}
+    if(!c&&l.length)c=l[Math.floor(Math.random()*l.length)];if(!c)return;out.push({c,foil:foil?canFoil(c):!canNon(c),slot})};
   const rare=(foil,tc,slot='Rare / Mythic')=>{if(P.tRM.length&&ch(tc))add(trp(),foil,slot);else add(rp(),foil,slot)};
   const wild=(foil,slot,c,u,r,m,t)=>{const x=Math.random()*(c+u+r+m+t);add(x<c?cp():x<c+u?up():x<c+u+r?or(P.rares,P.uncommons):x<c+u+r+m?or(P.mythics,P.rares):or(P.tCU.concat(P.tRM),P.rares),foil,slot)};
   const land=fc=>{if(P.basics.length)add(P.basics,ch(fc),'Land');else add(cp(),false,'Common')};
@@ -343,7 +348,7 @@ function renderChoose(){
   <p class="note">Card data and images from Scryfall. Pack contents follow approximate published collation, so odds are a simulation, not exact.</p></div>`;
 }
 function renderAbout(){
-  $app.innerHTML=bar('About','',{backBtn:true})+`<div class="scroll about"><h2 style="margin:6px 0 4px">ManaRip</h2><p class="lbl">Web version 1.7</p>
+  $app.innerHTML=bar('About','',{backBtn:true})+`<div class="scroll about"><h2 style="margin:6px 0 4px">ManaRip</h2><p class="lbl">Web version 1.8</p>
   <p>A free, just-for-fun booster pack opening simulator. Pick a set and a pack type, rip it open and see what you pull.</p>
   <p class="lbl" style="margin-top:8px">Tip: in Safari, tap Share → Add to Home Screen to use it like an app.</p>
   <h3>Not affiliated with Wizards of the Coast</h3><p>ManaRip is unofficial Fan Content permitted under the Fan Content Policy. Not approved/endorsed by Wizards. Portions of the materials used are property of Wizards of the Coast. ©Wizards of the Coast LLC. Magic: The Gathering is a trademark of Wizards of the Coast LLC.</p>
@@ -379,7 +384,7 @@ function faceHtml(p,border,large){
   const u=large?(p.c.imgL||p.c.img):p.c.img;
   return`<div class="cardimg" style="${border?`box-shadow:0 0 0 2px ${rcol(p)}`:''}"><div class="nm">${esc(p.c.name)}</div>${u?`<img src="${esc(u)}" alt="${esc(p.c.name)}" draggable="false">`:''}${p.foil?'<div class="foil"></div>':''}</div>`;
 }
-const backHtml=()=>`<div class="cardimg back"><img src="${BACK}" alt="" draggable="false" onerror="this.remove()"></div>`;
+const backHtml=()=>`<div class="cardimg back"><img src="${BACK}" alt="" draggable="false"></div>`;
 function showDetail(p){
   let side=0;
   const draw=()=>{const u=side?(p.c.backL||p.c.back):(p.c.imgL||p.c.img);

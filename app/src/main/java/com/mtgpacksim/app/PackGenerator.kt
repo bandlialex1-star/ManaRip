@@ -37,6 +37,9 @@ class CardPool(val set: MtgSet, all: List<Card>) {
     val treatedCU = treated.filter { it.rarity == "common" || it.rarity == "uncommon" }
     val treatedRM = treated.filter { it.rarity == "rare" || it.rarity == "mythic" }
 
+    /** Everything a booster could show, used when a rarity's sheet runs out of different cards. */
+    val everything: List<Card> = commons + uncommons + rares + mythics + treatedCU + treatedRM + specials
+
     val isUsable: Boolean get() = commons.isNotEmpty() || uncommons.isNotEmpty() || rares.isNotEmpty()
 }
 
@@ -155,17 +158,24 @@ class PackGenerator(private val pool: CardPool, private val rng: Random = Random
     }
 
     private fun add(list: List<Card>, foil: Boolean, slot: String) {
-        // Only draw printings that exist in the finish this slot calls for, so foil-only
-        // printings don't turn non-foil slots into foils (and vice versa).
-        val matching = list.filter { if (foil) it.canBeFoil else it.canBeNonFoil }.ifEmpty { list }
-        val card = pick(matching) ?: return
+        // Only draw printings that exist in the finish this slot calls for.
+        fun finishOk(l: List<Card>) = l.filter { if (foil) it.canBeFoil else it.canBeNonFoil }.ifEmpty { l }
+        // Never repeat a card in a pack. If this sheet has run out of different cards (some sets on
+        // Scryfall list only a handful, e.g. Mystery Booster Commander has a single common),
+        // draw a different card from the rest of the set instead.
+        var label = slot
+        val card = pick(finishOk(list))
+            ?: pick(finishOk(pool.everything))?.also { label = it.rarity.replaceFirstChar { c -> c.uppercase() } }
+            ?: list.randomOrNull(rng)
+            ?: return
         val isFoil = if (foil) card.canBeFoil else !card.canBeNonFoil
-        out += PulledCard(card, isFoil, slot)
+        out += PulledCard(card, isFoil, label)
     }
 
     // Every card name gets an equal chance (however many printings it has), and no name repeats in a pack.
     private val groupCache = HashMap<List<Card>, List<List<Card>>>()
 
+    /** A card whose name isn't in this pack yet (equal chance per name), or null if there are none left. */
     private fun pick(list: List<Card>): Card? {
         if (list.isEmpty()) return null
         val groups = groupCache.getOrPut(list) { list.groupBy { it.name }.values.toList() }
@@ -174,7 +184,6 @@ class PackGenerator(private val pool: CardPool, private val rng: Random = Random
             val g = groups[(start + i) % groups.size]
             if (used.add(g[0].name)) return g[rng.nextInt(g.size)]
         }
-        val g = groups[start]
-        return g[rng.nextInt(g.size)]
+        return null
     }
 }

@@ -121,40 +121,6 @@ fun FoilOverlay(modifier: Modifier = Modifier) {
     }
 }
 
-/** A generic, original card back (not the official one). */
-@Composable
-fun CardBack(modifier: Modifier = Modifier) {
-    Box(
-        modifier
-            .clip(CardShape)
-            .background(Brush.radialGradient(listOf(Color(0xFF4A3A2A), Color(0xFF1D140C))))
-            .border(6.dp, Color(0xFF120C07), CardShape),
-    ) {
-        val pips = listOf(Color(0xFFF8F3D8), Color(0xFF4A90D9), Color(0xFF3A3236), Color(0xFFD9503F), Color(0xFF3E9E5A))
-        Canvas(Modifier.matchParentSize().padding(18.dp)) {
-            val c = Offset(size.width / 2, size.height / 2)
-            val r = min(size.width, size.height) * 0.30f
-            drawOval(
-                brush = Brush.radialGradient(listOf(Color(0xFFC58B4A), Color(0xFF6B3E1B)), center = c, radius = r * 1.6f),
-                topLeft = Offset(c.x - r * 1.25f, c.y - r * 1.6f),
-                size = androidx.compose.ui.geometry.Size(r * 2.5f, r * 3.2f),
-            )
-            drawOval(
-                color = Color(0xFF2B1A0C),
-                topLeft = Offset(c.x - r * 1.25f, c.y - r * 1.6f),
-                size = androidx.compose.ui.geometry.Size(r * 2.5f, r * 3.2f),
-                style = Stroke(width = 6f),
-            )
-            pips.forEachIndexed { i, color ->
-                val a = Math.toRadians(-90.0 + i * 72.0)
-                val p = Offset(c.x + (r * 0.75f * cos(a)).toFloat(), c.y + (r * 0.75f * sin(a)).toFloat())
-                drawCircle(Color(0xFF1D140C), radius = r * 0.27f, center = p)
-                drawCircle(color, radius = r * 0.22f, center = p)
-            }
-        }
-    }
-}
-
 @Composable
 fun LoadingBox(text: String, modifier: Modifier = Modifier) {
     Column(modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
